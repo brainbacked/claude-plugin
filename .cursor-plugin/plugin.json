@@ -1,0 +1,14 @@
+{
+  "name": "brainbacked",
+  "displayName": "Brainbacked install guard",
+  "description": "Checks every npm and PyPI package before your agent installs or runs it. Blocks known malware, asks before risky installs and likely typosquats. $0.01 per new package; the package files are read, never run.",
+  "version": "0.1.0",
+  "author": { "name": "Brainbacked" },
+  "homepage": "https://brainbacked.com/guard",
+  "repository": "https://github.com/brainbacked/claude-plugin",
+  "license": "MIT",
+  "category": "security",
+  "logo": ".claude-plugin/icon.png",
+  "keywords": ["security", "supply-chain", "malware", "npm", "pypi", "typosquat", "install-guard"],
+  "hooks": ".cursor-plugin/hooks.json"
+}

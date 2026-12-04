@@ -20,5 +20,8 @@
     "mcp"
   ],
   "privacyPolicyUrl": "https://brainbacked.com/privacy",
-  "icon": ".claude-plugin/icon.png"
+  "icon": ".claude-plugin/icon.png",
+  "documentationUrl": "https://brainbacked.com/guard",
+  "supportUrl": "https://github.com/brainbacked/claude-plugin/issues",
+  "termsOfServiceUrl": "https://brainbacked.com/terms"
 }

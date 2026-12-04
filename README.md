@@ -24,7 +24,7 @@ Setup creates a free account with $0.50 of credit (about 50 package checks) and 
 
 ## Install (Cursor)
 
-Add this to `~/.cursor/hooks.json`, with the path to `hooks/guard.mjs` from this repository:
+Install from the Cursor plugin marketplace once it is listed, or add the hook yourself in `~/.cursor/hooks.json`, with the path to `hooks/guard.mjs` from this repository:
 
 ```json
 {
@@ -35,7 +35,7 @@ Add this to `~/.cursor/hooks.json`, with the path to `hooks/guard.mjs` from this
 }
 ```
 
-Save your key with `node scripts/setup.mjs signup you@example.com`, or set `BRAINBACKED_API_KEY`.
+Save your key with `node scripts/setup.mjs signup you@example.com` (free account, $0.50 credit), or set `BRAINBACKED_API_KEY`.
 
 ## Cost
 
