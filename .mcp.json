@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "brainbacked": {
+      "type": "http",
+      "url": "https://api.brainbacked.com/mcp",
+      "headersHelper": "node \"${CLAUDE_PLUGIN_ROOT}/scripts/auth-header.mjs\""
+    }
+  }
+}

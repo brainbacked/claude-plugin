@@ -1,0 +1,11 @@
+{
+  "name": "brainbacked",
+  "owner": { "name": "Brainbacked", "url": "https://brainbacked.com" },
+  "plugins": [
+    {
+      "name": "brainbacked",
+      "source": "./",
+      "description": "Install guard for coding agents: checks every npm and PyPI package before your agent installs or runs it, and blocks known malware."
+    }
+  ]
+}

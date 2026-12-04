@@ -1,0 +1,60 @@
+# Brainbacked for Claude Code and Cursor
+
+Your agent installs packages you never look at. This plugin checks each one first.
+
+Before your agent runs `npm install`, `pnpm add`, `yarn add`, `bun add`, `npx`, `pip install`, `uv add`, `uvx`, `poetry add` or `pipx`, every named package is checked with Brainbacked `package.inspect`. The package files are downloaded and read on our side. Nothing is run.
+
+| Result | What happens |
+| --- | --- |
+| Known malware (OSV malicious-package reports) | The command is blocked. The agent is told why and picks the intended package. |
+| High-risk signals: an install script that reads credentials or pipes a download to a shell, a Python `.pth` file that runs at every start, a likely typosquat of a popular name | You are asked before the command runs. |
+| Anything else | The command runs as normal. |
+
+It also adds the Brainbacked MCP server: 14 security checks (vulnerable dependencies, leaked secrets, CI workflows, SBOM, TLS, email and domain setup, attack surface) your agent can call.
+
+## Install (Claude Code)
+
+```
+/plugin marketplace add brainbacked/claude-plugin
+/plugin install brainbacked@brainbacked
+/brainbacked:setup you@example.com
+```
+
+Setup creates a free account with $0.50 of credit (about 50 package checks) and saves the key to `~/.config/brainbacked/api_key`. Already have a key? Run `/brainbacked:setup` without an email.
+
+## Install (Cursor)
+
+Add this to `~/.cursor/hooks.json`, with the path to `hooks/guard.mjs` from this repository:
+
+```json
+{
+  "version": 1,
+  "hooks": {
+    "beforeShellExecution": [{ "command": "node /path/to/claude-plugin/hooks/guard.mjs" }]
+  }
+}
+```
+
+Save your key with `node scripts/setup.mjs signup you@example.com`, or set `BRAINBACKED_API_KEY`.
+
+## Cost
+
+$0.01 for each new package version checked. Results are cached on your machine (a pinned version for 7 days, latest for 6 hours), and the same package on the same day is never charged twice. `npm install` with no package names (installing from your lockfile) is not checked and costs nothing.
+
+## Settings
+
+| Variable | Values |
+| --- | --- |
+| `BRAINBACKED_API_KEY` | Your key, instead of the key file |
+| `BRAINBACKED_GUARD` | `on` (default), `warn` (ask instead of block), `off` |
+| `BRAINBACKED_GUARD_FAIL` | `open` (default: if the check fails, the command runs) or `closed` (you are asked) |
+
+## What is sent
+
+Only the package name and version, to `api.brainbacked.com`. Never your command, code or files. [Privacy](https://brainbacked.com/privacy).
+
+## Limits
+
+The guard reads the package's files; it does not run them, so code that only misbehaves at run time, or a payload downloaded later, can be missed. It checks the packages named in the command, not their dependencies. It needs Node 18 or newer.
+
+MIT licensed.

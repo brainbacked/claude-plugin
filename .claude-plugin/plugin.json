@@ -1,0 +1,24 @@
+{
+  "name": "brainbacked",
+  "version": "0.1.0",
+  "description": "Install guard for coding agents: checks every npm and PyPI package before your agent installs or runs it, and blocks known malware. Plus 14 security checks over MCP.",
+  "author": {
+    "name": "Brainbacked",
+    "url": "https://brainbacked.com"
+  },
+  "homepage": "https://brainbacked.com/guard",
+  "repository": "https://github.com/brainbacked/claude-plugin",
+  "license": "MIT",
+  "keywords": [
+    "security",
+    "supply-chain",
+    "malware",
+    "npm",
+    "pypi",
+    "typosquat",
+    "install-guard",
+    "mcp"
+  ],
+  "privacyPolicyUrl": "https://brainbacked.com/privacy",
+  "icon": ".claude-plugin/icon.png"
+}
