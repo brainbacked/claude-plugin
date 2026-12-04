@@ -1,0 +1,24 @@
+{
+  "name": "brainbacked",
+  "displayName": "Brainbacked",
+  "version": "0.1.0",
+  "description": "Security checks for coding agents. Before Claude adds an npm or PyPI dependency, it checks the package for malware, install scripts that steal credentials and typosquat names. Plus 13 more checks: vulnerable dependencies, leaked secrets, CI workflows, SBOM, TLS, email and domain setup, attack surface. Paid per call from a prepaid balance.",
+  "author": { "name": "Brainbacked", "url": "https://brainbacked.com" },
+  "homepage": "https://brainbacked.com",
+  "repository": "https://github.com/brainbacked/claude-plugin",
+  "license": "MIT",
+  "icon": ".claude-plugin/icon.png",
+  "documentationUrl": "https://brainbacked.com/docs",
+  "supportUrl": "https://github.com/brainbacked/claude-plugin/issues",
+  "privacyPolicyUrl": "https://brainbacked.com/privacy",
+  "termsOfServiceUrl": "https://brainbacked.com/terms",
+  "keywords": ["security", "supply-chain", "malware", "npm", "pypi", "typosquat", "dependencies", "secrets", "sbom"],
+  "userConfig": {
+    "api_key": {
+      "type": "string",
+      "title": "Brainbacked API key",
+      "description": "Get one free, with $0.50 of credit, at https://brainbacked.com",
+      "sensitive": true
+    }
+  }
+}

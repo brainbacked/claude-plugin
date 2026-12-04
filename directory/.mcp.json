@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "brainbacked": {
+      "type": "http",
+      "url": "https://api.brainbacked.com/mcp",
+      "headers": { "Authorization": "Bearer ${user_config.api_key}" }
+    }
+  }
+}
