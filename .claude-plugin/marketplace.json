@@ -1,6 +1,10 @@
 {
   "name": "brainbacked",
-  "owner": { "name": "Brainbacked", "url": "https://brainbacked.com" },
+  "owner": {
+    "name": "Brainbacked",
+    "url": "https://brainbacked.com"
+  },
+  "description": "Brainbacked security tools for coding agents",
   "plugins": [
     {
       "name": "brainbacked",
