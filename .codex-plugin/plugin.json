@@ -1,8 +1,11 @@
 {
   "name": "brainbacked",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Install guard for Codex: checks every npm and PyPI package before Codex installs or runs it, and blocks known malware. Plus 14 security checks over MCP.",
-  "author": { "name": "Brainbacked", "url": "https://brainbacked.com" },
+  "author": {
+    "name": "Brainbacked",
+    "url": "https://brainbacked.com"
+  },
   "homepage": "https://brainbacked.com/guard",
   "repository": "https://github.com/brainbacked/claude-plugin",
   "license": "MIT",
@@ -14,7 +17,9 @@
     "longDescription": "Before Codex runs npm install, pnpm add, yarn add, bun add, npx, pip install, uv add, uvx, poetry add or pipx, each named package is checked with Brainbacked. The package files are read on our side, never run. Known malware is blocked. Risky packages (an install script that reads credentials, a likely typosquat) are held until you confirm. Also connects 14 security checks: vulnerable dependencies, leaked secrets, CI workflows, SBOM, TLS, email and domain setup, attack surface.",
     "developerName": "Brainbacked",
     "category": "Developer Tools",
-    "capabilities": ["Read"],
+    "capabilities": [
+      "Read"
+    ],
     "websiteURL": "https://brainbacked.com/guard",
     "privacyPolicyURL": "https://brainbacked.com/privacy",
     "termsOfServiceURL": "https://brainbacked.com/terms",

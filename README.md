@@ -2,12 +2,14 @@
 
 Your agent installs packages you never look at. This plugin checks each one first.
 
-Before your agent runs `npm install`, `pnpm add`, `yarn add`, `bun add`, `npx`, `pip install`, `uv add`, `uvx`, `poetry add` or `pipx`, every named package is checked with Brainbacked `package.inspect`. The package files are downloaded and read on our side. Nothing is run.
+Before your agent runs `npm install`, `pnpm add`, `yarn add`, `bun add`, `npx`, `pip install`, `uv add`, `uvx`, `poetry add` or `pipx`, every named package is checked.
+
+It works with no account: the free check blocks known malware, asks about likely typosquats, and warns when a package name does not exist (a name an AI may have made up). With a key, each package also gets Brainbacked `package.inspect`: the package files are downloaded and read on our side (nothing is run), so install scripts, credential access and publisher changes are caught too.
 
 | Result | What happens |
 | --- | --- |
 | Known malware (OSV malicious-package reports) | The command is blocked. The agent is told why and picks the intended package. |
-| High-risk signals: an install script that reads credentials or pipes a download to a shell, a Python `.pth` file that runs at every start, a likely typosquat of a popular name | You are asked before the command runs. |
+| High-risk signals (with a key): an install script that reads credentials or pipes a download to a shell, a Python `.pth` file that runs at every start, a likely typosquat of a popular name | You are asked before the command runs. |
 | Anything else | The command runs as normal. |
 
 It also adds the Brainbacked MCP server: 14 security checks (vulnerable dependencies, leaked secrets, CI workflows, SBOM, TLS, email and domain setup, attack surface) your agent can call.
@@ -17,10 +19,9 @@ It also adds the Brainbacked MCP server: 14 security checks (vulnerable dependen
 ```
 /plugin marketplace add brainbacked/claude-plugin
 /plugin install brainbacked@brainbacked
-/brainbacked:setup you@example.com
 ```
 
-Setup creates a free account with $0.50 of credit (about 50 package checks) and saves the key to `~/.config/brainbacked/api_key`. Already have a key? Run `/brainbacked:setup` without an email.
+That's it: the free check is on. For the full inspection, run `/brainbacked:setup you@example.com`. It creates a free account with $0.50 of credit (about 50 package checks) and saves the key to `~/.config/brainbacked/api_key`. Already have a key? Run `/brainbacked:setup` without an email.
 
 ## Install (Codex)
 
@@ -29,7 +30,7 @@ codex plugin marketplace add brainbacked/claude-plugin
 codex plugin add brainbacked@brainbacked
 ```
 
-Then save a key: `node ~/.codex/plugins/cache/brainbacked/brainbacked/*/scripts/setup.mjs signup you@example.com` (free account, $0.50 credit), or set `BRAINBACKED_API_KEY`. Codex asks you to review and trust the hook once (`/hooks`). Codex hooks cannot ask you directly, so for a risky package Codex stops and asks you itself; if you say yes, it reruns the command with `BRAINBACKED_CONFIRMED=1` in front. Known malware stays blocked either way.
+Codex asks you to review and trust the hook once (`/hooks`); the free check is then on. For the full inspection, save a key: `node ~/.codex/plugins/cache/brainbacked/brainbacked/*/scripts/setup.mjs signup you@example.com` (free account, $0.50 credit), or set `BRAINBACKED_API_KEY`. Codex hooks cannot ask you directly, so for a risky package Codex stops and asks you itself; if you say yes, it reruns the command with `BRAINBACKED_CONFIRMED=1` in front. Known malware stays blocked either way.
 
 ## Install (Cursor)
 
@@ -44,7 +45,7 @@ Install from the Cursor plugin marketplace once it is listed, or add the hook yo
 }
 ```
 
-Save your key with `node scripts/setup.mjs signup you@example.com` (free account, $0.50 credit), or set `BRAINBACKED_API_KEY`.
+The free check works right away. For the full inspection, save a key with `node scripts/setup.mjs signup you@example.com` (free account, $0.50 credit), or set `BRAINBACKED_API_KEY`.
 
 ## Cost
 

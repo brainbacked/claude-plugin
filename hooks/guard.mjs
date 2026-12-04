@@ -192,7 +192,7 @@ async function inspect(base, key, pkg, signal) {
   const day = new Date().toISOString().slice(0, 10);
   const res = await fetch(`${base}/v1/runs`, {
     method: "POST", signal,
-    headers: { "content-type": "application/json", authorization: `Bearer ${key}`, "user-agent": "brainbacked-guard/0.1" },
+    headers: { "content-type": "application/json", authorization: `Bearer ${key}`, "user-agent": "brainbacked-guard/0.2" },
     // Same package, same day: the server replays the first result instead of charging again.
     body: JSON.stringify({ capability: "package.inspect", input: pkg, max_usd: PRICE_USD, idempotency_key: `guard:${pkg.ecosystem}:${pkg.name}@${pkg.version ?? "latest"}:${day}` }),
   });
@@ -206,30 +206,70 @@ async function inspect(base, key, pkg, signal) {
   return { verdict: verdictFor(body.output), version: body.output?.facts?.version ?? pkg.version, runId: body.id };
 }
 
+/** No API key: the free check (known malware, typosquats, missing names), all packages in one call. */
+async function freeCheck(base, pkgs, signal) {
+  const res = await fetch(`${base}/v1/guard/check`, {
+    method: "POST", signal,
+    headers: { "content-type": "application/json", "user-agent": "brainbacked-guard/0.2" },
+    body: JSON.stringify({ packages: pkgs.map(({ ecosystem, name, version }) => ({ ecosystem, name, ...(version ? { version } : {}) })) }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(body.message ?? `HTTP ${res.status}`), { code: body.error ?? `http_${res.status}` });
+  return pkgs.map((pkg, i) => {
+    const v = body.results?.[i];
+    if (!v || v.level === "error") return { error: "check_failed", message: v?.title ?? "no result" };
+    if (v.level === "missing") return { verdict: { level: "ok", findings: [] }, version: v.version ?? pkg.version, missing: v.title };
+    const findings = v.level === "ok" ? [] : [{ title: v.title, kind: v.level === "block" ? "malicious_package" : "exposure", severity: v.level === "block" ? "critical" : "medium" }];
+    return { verdict: { level: v.level, findings }, version: v.version ?? pkg.version };
+  });
+}
+
 export async function check(command, env = process.env) {
   const mode = (env.BRAINBACKED_GUARD ?? "on").toLowerCase();
   if (mode === "off") return null;
   const all = packagesIn(command ?? "");
   if (!all.length) return null;
   const key = apiKey();
-  if (!key) return { level: "ok", lines: [], notice: "Brainbacked install guard is installed but has no API key, so packages are not being checked. Run /brainbacked:setup, or set BRAINBACKED_API_KEY." };
   const pkgs = all.slice(0, MAX_PACKAGES);
   const base = (env.BRAINBACKED_API ?? "https://api.brainbacked.com").replace(/\/+$/, "");
   const cache = loadCache();
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 45_000);
-  const results = await Promise.all(pkgs.map(async (pkg) => {
-    const k = `${pkg.ecosystem}:${pkg.name}@${pkg.version ?? "latest"}`;
-    if (cache[k] && cache[k].expires > Date.now()) return { pkg, ...cache[k].r };
+  // Free results are cached apart from keyed ones: a key later should recheck with the full inspection.
+  const tier = key ? "" : "free:";
+  const ck = (pkg) => `${tier}${pkg.ecosystem}:${pkg.name}@${pkg.version ?? "latest"}`;
+  // A name that does not exist is never cached (it may be registered next, by anyone). Clean
+  // results are rechecked within a day, since malware advisories are published after the fact.
+  const keep = (pkg, r) => {
+    if (r.missing) return;
+    const ttl = r.verdict?.level === "block" ? 7 * 86_400_000 : pkg.version ? 86_400_000 : 6 * 3_600_000;
+    cache[ck(pkg)] = { r, expires: Date.now() + ttl };
+  };
+  const cached = (pkg) => (cache[ck(pkg)] && cache[ck(pkg)].expires > Date.now() ? cache[ck(pkg)].r : null);
+  let results;
+  if (key) {
+    results = await Promise.all(pkgs.map(async (pkg) => {
+      const hit = cached(pkg);
+      if (hit) return { pkg, ...hit };
+      try {
+        const r = await inspect(base, key, pkg, ctl.signal);
+        keep(pkg, r);
+        return { pkg, ...r };
+      } catch (e) {
+        return { pkg, error: e.code ?? e.name ?? "error", message: e.message };
+      }
+    }));
+  } else {
+    const todo = pkgs.filter((p) => !cached(p));
+    let fresh = [];
     try {
-      const r = await inspect(base, key, pkg, ctl.signal);
-      // A pinned version never changes; "latest" can, so it is rechecked after a few hours.
-      cache[k] = { r, expires: Date.now() + (pkg.version ? 7 * 86_400_000 : 6 * 3_600_000) };
-      return { pkg, ...r };
+      fresh = todo.length ? await freeCheck(base, todo, ctl.signal) : [];
     } catch (e) {
-      return { pkg, error: e.code ?? e.name ?? "error", message: e.message };
+      fresh = todo.map(() => ({ error: e.code ?? e.name ?? "error", message: e.message }));
     }
-  }));
+    todo.forEach((p, i) => { if (!fresh[i].error) keep(p, fresh[i]); });
+    results = pkgs.map((p) => ({ pkg: p, ...(cached(p) ?? fresh[todo.indexOf(p)]) }));
+  }
   clearTimeout(timer);
   saveCache(cache);
   const d = decide(results, mode);
@@ -237,9 +277,12 @@ export async function check(command, env = process.env) {
   const notes = [];
   const missing = results.filter((r) => r.missing).map((r) => r.missing);
   if (missing.length) notes.push(`${missing.join("; ")}. The install will fail; if an AI suggested this name, it may have made it up, and attackers register such names.`);
+  if (!key && d.level !== "ok") notes.push("This was the free check (known malware and typosquats). Run /brainbacked:setup for a key that also reads install scripts and publisher changes.");
   if (all.length > pkgs.length) notes.push(`Only the first ${MAX_PACKAGES} of ${all.length} packages were checked.`);
   if (failed.length) {
-    const why = failed.some((r) => r.error === "insufficient_funds" || r.error === "http_402") ? "the Brainbacked balance is too low (add credit at https://brainbacked.com/credit)" : failed[0].message;
+    const why = failed.some((r) => r.error === "insufficient_funds" || r.error === "http_402") ? "the Brainbacked balance is too low (add credit at https://brainbacked.com/credit)"
+      : failed.some((r) => r.error === "rate_limited") ? "the free check's hourly limit for this network is used up; /brainbacked:setup gives a key without that limit"
+      : failed[0].message;
     notes.push(`Not checked: ${failed.map((r) => r.pkg.name).join(", ")} (${why}).`);
     if ((env.BRAINBACKED_GUARD_FAIL ?? "open") === "closed" && d.level === "ok") d.level = "ask";
   }

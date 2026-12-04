@@ -1,6 +1,6 @@
 {
   "name": "brainbacked",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Install guard for coding agents: checks every npm and PyPI package before your agent installs or runs it, and blocks known malware. Plus 14 security checks over MCP.",
   "author": {
     "name": "Brainbacked",
