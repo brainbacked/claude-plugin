@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "brainbacked": {
+      "type": "streamable-http",
+      "url": "https://api.brainbacked.com/mcp",
+      "extensions": { "com.openai": { "auth": { "type": "api_key", "headerScheme": "bearer" } } }
+    }
+  }
+}

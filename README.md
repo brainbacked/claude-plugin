@@ -1,4 +1,4 @@
-# Brainbacked for Claude Code and Cursor
+# Brainbacked for Claude Code, Codex and Cursor
 
 Your agent installs packages you never look at. This plugin checks each one first.
 
@@ -21,6 +21,15 @@ It also adds the Brainbacked MCP server: 14 security checks (vulnerable dependen
 ```
 
 Setup creates a free account with $0.50 of credit (about 50 package checks) and saves the key to `~/.config/brainbacked/api_key`. Already have a key? Run `/brainbacked:setup` without an email.
+
+## Install (Codex)
+
+```
+codex plugin marketplace add brainbacked/claude-plugin
+codex plugin add brainbacked@brainbacked
+```
+
+Then save a key: `node ~/.codex/plugins/cache/brainbacked/brainbacked/*/scripts/setup.mjs signup you@example.com` (free account, $0.50 credit), or set `BRAINBACKED_API_KEY`. Codex asks you to review and trust the hook once (`/hooks`). Codex hooks cannot ask you directly, so for a risky package Codex stops and asks you itself; if you say yes, it reruns the command with `BRAINBACKED_CONFIRMED=1` in front. Known malware stays blocked either way.
 
 ## Install (Cursor)
 

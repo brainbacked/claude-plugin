@@ -1,0 +1,12 @@
+{
+  "name": "brainbacked",
+  "interface": { "displayName": "Brainbacked" },
+  "plugins": [
+    {
+      "name": "brainbacked",
+      "source": { "source": "local", "path": "./" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Developer Tools"
+    }
+  ]
+}

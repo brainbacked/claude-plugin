@@ -5,7 +5,7 @@
 //   known malware                      -> the command is blocked
 //   high-risk signals, likely typosquat -> you are asked first
 //   anything else                      -> the command runs as normal
-// Works as a Claude Code PreToolUse hook (Bash) and a Cursor beforeShellExecution hook.
+// Works as a Claude Code or Codex PreToolUse hook (Bash) and a Cursor beforeShellExecution hook.
 // No dependencies. Node 18+. Any failure of the guard itself lets the command run (fail open),
 // unless BRAINBACKED_GUARD_FAIL=closed.
 //
@@ -248,17 +248,38 @@ export async function check(command, env = process.env) {
 
 // ---------- hook entry ----------
 
-function format(platform, event, r) {
+/** cursor, codex or claude-code, from the hook's input. Codex adds turn_id; Cursor its own ids. */
+export function platformOf(input) {
+  if ("conversation_id" in input || "cursor_version" in input || "workspace_roots" in input) return "cursor";
+  if ("turn_id" in input) return "codex";
+  return "claude-code";
+}
+
+/** Codex cannot ask the user from a hook, so after the user confirms, the agent reruns with this. */
+export const CONFIRM = "BRAINBACKED_CONFIRMED=1";
+export const confirmedIn = (command) => /(^|[\s;&|(])BRAINBACKED_CONFIRMED=1(?=\s)/.test(command ?? "");
+
+export function format(platform, event, r, command = "") {
   if (!r) return platform === "cursor" ? { permission: "allow" } : {};
   r = { lines: [], ...r };
+  // Codex: a confirmed rerun passes risk signals (never malware, which stays blocked).
+  if (platform === "codex" && r.level === "ask" && confirmedIn(command)) r = { ...r, level: "ok" };
   const head = r.level === "block" ? "Brainbacked blocked this install: a package is known or likely malware." : "Brainbacked found risk signals in a package this command installs.";
-  const reason = [head, ...r.lines.map((l) => `- ${l}`), r.notice ?? "", r.level === "block" ? "Do not install it. Check the package name (a typosquat copies a popular name) and choose the intended package." : "Confirm this is the package you meant before going on."].filter(Boolean).join("\n");
+  const next = r.level === "block"
+    ? "Do not install it. Check the package name (a typosquat copies a popular name) and choose the intended package."
+    : platform === "codex"
+      ? `Stop and ask the user whether to install it anyway, quoting the findings above. Only if they confirm, run the same command again starting with ${CONFIRM} (for example: ${CONFIRM} npm install <name>).`
+      : "Confirm this is the package you meant before going on.";
+  const reason = [head, ...r.lines.map((l) => `- ${l}`), r.notice ?? "", next].filter(Boolean).join("\n");
   if (platform === "cursor") {
     if (r.level === "ok") return { permission: "allow", ...(r.notice ? { user_message: r.notice } : {}) };
     return { permission: r.level === "block" ? "deny" : "ask", user_message: reason, agent_message: reason };
   }
   if (r.level === "ok") return r.notice ? { systemMessage: r.notice } : {};
-  return { hookSpecificOutput: { hookEventName: event || "PreToolUse", permissionDecision: r.level === "block" ? "deny" : "ask", permissionDecisionReason: reason } };
+  // Codex supports only deny from PreToolUse ("ask" fails and lets the command run), and rejects
+  // unknown fields, so it gets exactly these three.
+  const decision = platform === "codex" || r.level === "block" ? "deny" : "ask";
+  return { hookSpecificOutput: { hookEventName: event || "PreToolUse", permissionDecision: decision, permissionDecisionReason: reason } };
 }
 
 async function main() {
@@ -266,7 +287,7 @@ async function main() {
   for await (const chunk of process.stdin) raw += chunk;
   let input = {};
   try { input = JSON.parse(raw || "{}"); } catch { /* not ours to judge */ }
-  const platform = "conversation_id" in input || "cursor_version" in input || "workspace_roots" in input ? "cursor" : "claude-code";
+  const platform = platformOf(input);
   const command = platform === "cursor" ? input.command : input.tool_name === "Bash" ? input.tool_input?.command : null;
   let r = null;
   try {
@@ -276,7 +297,7 @@ async function main() {
       ? { level: "ask", lines: [], notice: `The install guard failed (${e.message}).` }
       : { level: "ok", lines: [], notice: undefined };
   }
-  process.stdout.write(JSON.stringify(format(platform, input.hook_event_name, r)));
+  process.stdout.write(JSON.stringify(format(platform, input.hook_event_name, r, command ?? "")));
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) main().then(() => process.exit(0), () => process.exit(0));
