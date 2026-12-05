@@ -2,7 +2,7 @@
   "name": "brainbacked",
   "displayName": "Brainbacked install guard",
   "description": "Checks every npm and PyPI package before your agent installs or runs it. Blocks known malware, asks before risky installs and likely typosquats. $0.01 per new package; the package files are read, never run.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "Brainbacked"
   },

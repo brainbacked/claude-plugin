@@ -1,6 +1,6 @@
 {
   "name": "brainbacked",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Install guard for Codex: checks every npm and PyPI package before Codex installs or runs it, and blocks known malware. Plus 14 security checks over MCP.",
   "author": {
     "name": "Brainbacked",

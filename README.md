@@ -4,6 +4,8 @@ Your agent installs packages you never look at. This plugin checks each one firs
 
 Before your agent runs `npm install`, `pnpm add`, `yarn add`, `bun add`, `npx`, `pip install`, `uv add`, `uvx`, `poetry add` or `pipx`, every named package is checked.
 
+The whole dependency tree is checked too. For a named install, the guard resolves what else the package would pull in, without installing anything (`npm install --package-lock-only --ignore-scripts` in an empty temporary folder, `uv pip compile --no-build`, or `pip install --dry-run --only-binary=:all:`), and checks those versions for known malware. For an install from a lockfile (`npm ci`, `pnpm install`, `yarn`, `bun install`, `pip install -r`, `uv sync`, `poetry install`, `pdm install`, `pipenv install`), every pinned version is checked before the install runs.
+
 It works with no account: the free check blocks known malware, asks about likely typosquats, and warns when a package name does not exist (a name an AI may have made up). With a key, each package also gets Brainbacked `package.inspect`: the package files are downloaded and read on our side (nothing is run), so install scripts, credential access and publisher changes are caught too.
 
 | Result | What happens |
@@ -49,7 +51,7 @@ The free check works right away. For the full inspection, save a key with `node 
 
 ## Cost
 
-$0.01 for each new package version checked. Results are cached on your machine (a pinned version for 7 days, latest for 6 hours), and the same package on the same day is never charged twice. `npm install` with no package names (installing from your lockfile) is not checked and costs nothing.
+The free check and the dependency tree check cost nothing (600 packages an hour, and 30 tree checks of up to 1,000 packages each, from one network). With a key, $0.01 for each new package version inspected; the same package on the same day is never charged twice. Results are cached on your machine: clean results for up to a day, malware for 7 days, and a name that does not exist is never cached.
 
 ## Settings
 
@@ -57,14 +59,15 @@ $0.01 for each new package version checked. Results are cached on your machine (
 | --- | --- |
 | `BRAINBACKED_API_KEY` | Your key, instead of the key file |
 | `BRAINBACKED_GUARD` | `on` (default), `warn` (ask instead of block), `off` |
+| `BRAINBACKED_GUARD_TREE` | `on` (default) or `off` (check only the packages named in the command) |
 | `BRAINBACKED_GUARD_FAIL` | `open` (default: if the check fails, the command runs) or `closed` (you are asked) |
 
 ## What is sent
 
-Only the package name and version, to `api.brainbacked.com`. Never your command, code or files. [Privacy](https://brainbacked.com/privacy).
+Only package names and versions, to `api.brainbacked.com`. For the tree check, that is the names and versions in your lockfile or resolved install, minus any package from a private registry or mirror, as recorded in the lockfile or set in `.npmrc`, pip or uv settings (those packages are not checked). Yarn berry lockfiles do not record the registry; set `BRAINBACKED_GUARD_TREE=off` if their names are private and not in `.npmrc`. Never your command, code or files. [Privacy](https://brainbacked.com/privacy).
 
 ## Limits
 
-The guard reads the package's files; it does not run them, so code that only misbehaves at run time, or a payload downloaded later, can be missed. It checks the packages named in the command, not their dependencies. It needs Node 18 or newer.
+The guard reads the package's files; it does not run them, so code that only misbehaves at run time, or a payload downloaded later, can be missed. The tree check looks for published malware reports; reading the files, with a key, is done for the packages named in the command. It needs Node 18 or newer.
 
 MIT licensed.
